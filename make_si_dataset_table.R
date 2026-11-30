@@ -8,6 +8,7 @@ normalise_model <- function(m) {
   m[m == "1PL+logit"]   <- "Binom 1PL (logit)"
   m[m == "2PL+logit"]   <- "Binom 2PL"
   m[m == "1PL+cloglog"] <- "Binom 1PL (cloglog)"
+  m[m == "Binom 2PL (logit)"] <- "Binom 2PL"   # label used by the imv040 results
   m
 }
 
@@ -34,7 +35,8 @@ rmse_wide <- all_rmse |>
 
 all_pair <- do.call(rbind, Filter(Negate(is.null), lapply(results, `[[`, "pair_imv"))) |>
   mutate(comparison = sub("1PL\\+logit", "Binom 1PL (logit)",
-                     sub("2PL\\+logit", "Binom 2PL", comparison)))
+                     sub("2PL\\+logit", "Binom 2PL",
+                     sub("Binom 2PL (logit)", "Binom 2PL", comparison, fixed = TRUE))))
 pair_gpcm <- all_pair |>
   filter(comparison == "Binom 2PL→GPCM") |>
   select(dataset, imv_c, imv_t)
@@ -50,6 +52,7 @@ tab <- meta |>
   arrange(dataset)
 
 cat("rows:", nrow(tab), "\n")
+stopifnot(!is.null(tab$rmse_gpcm), !is.null(tab$rmse_binom2pl), !is.null(tab$imv_c))
 
 fmt <- function(x, d=3) ifelse(is.na(x), "--", formatC(x, format="f", digits=d))
 esc <- function(x) gsub("_", "\\\\_", x, fixed=FALSE)
