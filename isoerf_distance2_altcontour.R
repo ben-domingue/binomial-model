@@ -315,17 +315,9 @@ for (model in c("GRM", "GPCM", "Binomial")) {
     plot_layout(widths = c(1, 1, 1.5))
 }
 
-p_final <- (rows$GRM / rows$GPCM / rows$Binomial) +
-  plot_annotation(
-    title    = "Within-model isoERF distance  (GRM / GPCM / Binomial,  K=3,  reference a=1)",
-    subtitle = sprintf(paste(
-      "Left column: candidate a'=0.7    Right column: candidate a'=1.5    x = reference    o = minimum-distance candidate (defines right-panel ERF/CRF)",
-      "Dashed contour: common near-isoERF threshold across all panels, RMISE = %.4f",
-      sep = "\n"),
-      contour_level_common),
-    theme = theme(plot.title = element_text(size = 17, face = "bold"),
-                  plot.subtitle = element_text(size = 12))
-  )
+p_final <- (rows$GRM / rows$GPCM / rows$Binomial)
+# Header text (title/legend key) moved to the LaTeX caption.
+cat(sprintf("contour_level_common (RMISE) = %.4f\n", contour_level_common))
 
 ggsave("/home/ben/Dropbox/Apps/Overleaf/binomial_model/figs/fig_isoerf_distance2_altcontour.pdf",
        p_final, width = 15, height = 16)
