@@ -647,12 +647,18 @@ bench <- bind_rows(
         gam_range(filter(res, model == "pcm"), "imv_t_1pl"))
 ) |> mutate(comparison = factor(comparison, levels = levels(pair_long$comparison)))
 print(bench)
+## A flat curve gives a zero-width band (Binom 1PL→PCM, ω_t: flat at -0.0022),
+## which disappears behind the dashed zero line. Widen any band narrower than
+## 2*MIN_HALF to [mid - MIN_HALF, mid + MIN_HALF] for display only.
+MIN_HALF <- 0.0015
+bench <- bench |> mutate(mid = (lo + hi) / 2,
+                         lo_d = pmin(lo, mid - MIN_HALF),
+                         hi_d = pmax(hi, mid + MIN_HALF))
 p <- ggplot(pair_long, aes(x=imv)) +
-  geom_rect(data=bench, aes(xmin=lo, xmax=hi, ymin=-Inf, ymax=Inf),
-            fill="grey60", alpha=0.25, inherit.aes=FALSE) +
-  ## thin edges so a near-zero-width band (flat curve) still shows as a line
-  geom_vline(data=bench, aes(xintercept=lo), colour="grey55", linewidth=0.3) +
-  geom_vline(data=bench, aes(xintercept=hi), colour="grey55", linewidth=0.3) +
+  geom_rect(data=bench, aes(xmin=lo_d, xmax=hi_d, ymin=-Inf, ymax=Inf),
+            fill="grey45", alpha=0.35, inherit.aes=FALSE) +
+  geom_vline(data=bench, aes(xintercept=lo_d), colour="grey40", linewidth=0.3) +
+  geom_vline(data=bench, aes(xintercept=hi_d), colour="grey40", linewidth=0.3) +
   geom_histogram(bins=20, fill="#2166ac", colour="white", alpha=0.85) +
   geom_vline(xintercept=0, linetype="dashed", colour="grey40") +
   geom_vline(data=panel_stats, aes(xintercept=mean_x), colour="firebrick", linewidth=0.8) +
