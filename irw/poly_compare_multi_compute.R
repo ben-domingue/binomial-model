@@ -180,7 +180,9 @@ process_one <- function(tab) {
   # Returns list(pred, probs, theta) — theta is EAP for all N persons (needed for NP spline)
   predict_rescaled <- function(mod) {
     theta <- fscores(mod, response.pattern = train_mat, method = "EAP")[, 1]
-    pred  <- numeric(nrow(test_cells))
+    # NA, not 0: an item whose training split lacks a category is skipped below
+    # (ncol(pr) != K) and must drop out of the RMSE, not count as a prediction of 0.
+    pred  <- rep(NA_real_, nrow(test_cells))
     probs <- matrix(NA_real_, nrow(test_cells), K)
     for (j in seq_len(ni)) {
       rows_j <- which(test_cells[, 2] == j)
@@ -292,6 +294,11 @@ process_one <- function(tab) {
         np_pred[rows_j]    <- as.numeric(pr_j %*% 0:(K - 1L)) / (K - 1L)
         np_probs[rows_j, ] <- pr_j
       }
+      # Score the NP spline on the same cells as the mirt models (cells of items
+      # skipped in predict_rescaled have no mirt probabilities).
+      mirt_ok <- Reduce(`&`, lapply(Filter(Negate(is.null), res), function(r) complete.cases(r$probs)))
+      np_pred[!mirt_ok]    <- NA_real_
+      np_probs[!mirt_ok, ] <- NA_real_
       np_imv  <- compute_imv(np_probs)
       np_rmse <- compute_rmse(np_pred)
       message("      RMSE=", round(np_rmse, 4),
