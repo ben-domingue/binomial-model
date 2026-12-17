@@ -283,8 +283,10 @@ $('reroll').onclick=()=>{makeItems();drawB()};
 
 /* ---------- results chart ---------- */
 let chRes,hovDs=null;
-const RORDER=['s_cnu','s_cnl','grsm','s_inu','s_inu_cl','s_inl','gpcm','sa_binom','sa_cnu','sa_cnl','sa_grsm','sa_inu','sa_inu_cl','sa_inl','gpcm_eqa','cmb_inu','grm','grm_eqa','grsm_cum'];
+let RORDER=['s_cnu','s_cnl','grsm','s_inu','s_inu_cl','s_inl','gpcm','sa_binom','sa_cnu','sa_cnl','sa_grsm','sa_inu','sa_inu_cl','sa_inl','gpcm_eqa','cmb_inu','grm','grm_eqa','grsm_cum'];
 const RNAME=Object.fromEntries([...MODELS,...EXTRA].map(m=>[m.id,m.nm]));
+const PFX={};
+function addContrib(){RES.forEach(r=>{if(!RORDER.includes(r.model)){RORDER.push(r.model);RNAME[r.model]=r.label||r.model;PFX[r.model]=r.params||'—'}})}
 function drawRes(){
  const present=RORDER;const mut=css('--mut'),line=css('--line'),acc=css('--acc'),item=css('--item'),ink=css('--ink');
  const pts=[],medPts=[];
@@ -306,7 +308,7 @@ function drawRes(){
  setNote(selDs);
  const gm=med(rows('gpcm').map(r=>r[idx]));
  let t='<thead><tr><th>Model</th><th>Params</th><th>n</th><th>Median ω<sub>c</sub></th><th>Median ω<sub>t</sub></th><th>% &gt; 0 (c / t)</th><th>Share of GPCM gain</th></tr></thead><tbody>';
- RORDER.forEach(id=>{const rr=rows(id),M=MODELS.find(m=>m.id===id);const SM=MODELS.find(m=>m.id===SAINV[id]);const pf=M?pformula(M.md,5):SM?pformula(SM.md,5,true):id==='cmb_inu'?'3J':id==='grm'?'KJ':id==='grm_eqa'?'(K − 1)J + 1':'2J + K − 2';
+ RORDER.forEach(id=>{const rr=rows(id),M=MODELS.find(m=>m.id===id);const SM=MODELS.find(m=>m.id===SAINV[id]);const pf=PFX[id]?PFX[id]:M?pformula(M.md,5):SM?pformula(SM.md,5,true):id==='cmb_inu'?'3J':id==='grm'?'KJ':id==='grm_eqa'?'(K − 1)J + 1':'2J + K − 2';
   if(!rr.length){t+=`<tr class="pending"><td>${RNAME[id]}</td><td>${pf}</td><td colspan="5" style="text-align:left">running</td></tr>`;return}
   const pc=k=>Math.round(100*rr.filter(r=>r[k]>0).length/rr.length);
   t+=`<tr class="click" data-m="${id}"><td>${RNAME[id]}</td><td>${pf}</td><td>${rr.length}</td><td>${f3(med(rr.map(r=>r.imv_c)))}</td><td>${f3(med(rr.map(r=>r.imv_t)))}</td><td>${pc('imv_c')} / ${pc('imv_t')}</td><td>${id==='gpcm'?'1.00':(med(rr.map(r=>r[idx]))/gm).toFixed(2)}</td></tr>`});
@@ -325,6 +327,6 @@ new ResizeObserver(drawA).observe($('thrA'));new ResizeObserver(drawB).observe($
 setKR('all');
 $('dsC').onclick=()=>{common=true;$('dsC').classList.add('on');$('dsA').classList.remove('on');drawRes()};
 $('dsA').onclick=()=>{common=false;$('dsA').classList.add('on');$('dsC').classList.remove('on');drawRes()};
-fetch('results.json').then(r=>r.json()).then(d=>{RES=d;setCommon();drawRes()}).catch(()=>{$('resDesc').textContent+=' (results file could not be loaded)'});
+fetch('results.json').then(r=>r.json()).then(d=>{RES=d;addContrib();setCommon();drawRes()}).catch(()=>{$('resDesc').textContent+=' (results file could not be loaded)'});
 }
 </script>

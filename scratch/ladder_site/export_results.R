@@ -26,3 +26,26 @@ agg <- aggregate(cbind(imv_c, imv_t) ~ model, sub, median)
 agg$pos_c <- tapply(sub$imv_c > 0, sub$model, mean)[agg$model]
 print(agg[order(agg$imv_c), ], digits = 3)
 print(unique(sub[, c("dataset", "K", "ni")]))
+
+# ---- contributed models: scratch/ladder_site/contrib/*.json ------------------
+# Each file is list(contributor, models = [{id, label, params}], rows = [...]).
+# Their rows are appended to results.json with the label and parameter count
+# attached, so the page lists the model without any edit to index.html.
+cf <- list.files("scratch/ladder_site/contrib", pattern = "\\.json$", full.names = TRUE)
+if (length(cf)) {
+  base_ids <- unique(r$model)
+  add <- unlist(lapply(cf, function(f) {
+    j <- jsonlite::fromJSON(f, simplifyVector = FALSE)
+    lab <- setNames(lapply(j$models, function(m) m), vapply(j$models, `[[`, "", "id"))
+    clash <- intersect(names(lab), base_ids)
+    if (length(clash)) stop(basename(f), ": model id(s) already used: ", paste(clash, collapse = ", "))
+    vapply(j$rows, function(q) sprintf(
+      '{"dataset":"%s","K":%d,"ni":%d,"N":%d,"model":"%s","imv_c":%s,"imv_t":%s,"label":%s,"params":%s}',
+      q$dataset, as.integer(q$K), as.integer(q$ni), as.integer(q$N), q$model, q$imv_c, q$imv_t,
+      jsonlite::toJSON(lab[[q$model]]$label, auto_unbox = TRUE),
+      jsonlite::toJSON(if (is.null(lab[[q$model]]$params)) "" else lab[[q$model]]$params, auto_unbox = TRUE)), "")
+  }))
+  l <- c(l, add)
+  writeLines(c("[", paste0(l, c(rep(",", length(l) - 1), "")), "]"), out)
+  cat("contributed rows:", length(add), "from", length(cf), "file(s)\n")
+}
